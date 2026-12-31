@@ -1,6 +1,7 @@
 const SCALE = 2.4;
 const SIZE = 1024;
-let selected = null;
+let selectedRect = null;
+let selectedRow = null;
 
 const startDate = document.getElementById("start-date");
 const startTime = document.getElementById("start-time");
@@ -11,26 +12,38 @@ const endTime = document.getElementById("end-time");
 const results = document.getElementById("results");
 
 const sunImg = document.getElementById("sun");
+const sunContainer = sunImg.parentElement;
+
+// The container stays in "loading" (image and boxes hidden) until the new image has arrived.
+sunImg.addEventListener("load", () => sunContainer.classList.remove("loading"));
+sunImg.addEventListener("error", () => sunContainer.classList.remove("loading"));
 const boxes = document.getElementById("boxes");
 boxes.setAttribute("viewBox", `0 0 ${SIZE} ${SIZE}`);
 
 const details = document.getElementById("details");
+const placeholder = details.querySelector(".placeholder");
 
-function select(obs, rect) {
-    if (selected) selected.setAttribute("stroke", "cyan");
+function select(obs, rect, li) {
+    selectedRect?.classList.remove("selected");
+    selectedRow?.classList.remove("selected");
+
     if (rect) {
-        rect.setAttribute("stroke", "magenta");
+        rect.classList.add("selected");
         boxes.appendChild(rect);
     }
-    selected = rect;
+    li.classList.add("selected");
+
+    selectedRect = rect;
+    selectedRow = li;
     showDetails(obs);
 }
 
 async function search() {
     results.replaceChildren();
     boxes.replaceChildren();
-    details.replaceChildren();
-    selected = null;
+    details.replaceChildren(placeholder);
+    selectedRect = null;
+    selectedRow = null;
 
     if (!startDate.value || !endDate.value) {
         let li = document.createElement("li");
@@ -69,6 +82,8 @@ async function search() {
         width: SIZE, height: SIZE,
         display: true,
     });
+    sunContainer.classList.add("loading");
+    sunImg.removeAttribute("src");    // drop the previous image so it can't show while the new one loads
     sunImg.src = `https://api.helioviewer.org/v2/takeScreenshot/?${sunParams}`;
     const observations = await response.json();
 
@@ -83,11 +98,19 @@ async function search() {
     for (const obs of observations) {
         let rect = null;
 
+        const pointed = obs.pointing_x_arcsec != null && obs.fov_height_arcsec != null && obs.fov_width_arcsec != null;
+
+        // Small glyph matching what the observation looks like on the disk: a box if it has a pointing, a dot if not.
+        const glyph = document.createElement("span");
+        glyph.className = pointed ? "glyph" : "glyph none";
+        glyph.setAttribute("aria-hidden", "true");
+
         let li = document.createElement("li");
-        li.textContent = `${obs.start_time.slice(5, 16).replace("T", " ")} - ${obs.end_time.slice(5, 16).replace("T", " ")}`;
+        li.className = "obs";
+        li.append(glyph, `${obs.start_time.slice(5, 16).replace("T", " ")} – ${obs.end_time.slice(5, 16).replace("T", " ")}`);
         results.appendChild(li);
 
-        if (obs.pointing_x_arcsec != null && obs.fov_height_arcsec != null && obs.fov_width_arcsec != null) {
+        if (pointed) {
             rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
 
             const centreX = SIZE / 2 + (obs.pointing_x_arcsec / SCALE);
@@ -101,15 +124,12 @@ async function search() {
             rect.setAttribute("y", top);
             rect.setAttribute("width", boxWidth);
             rect.setAttribute("height", boxHeight);
-            rect.setAttribute("fill", "none");
-            rect.setAttribute("stroke", "cyan");
-            rect.setAttribute("pointer-events", "all");
-            rect.style.cursor = "pointer";
+            rect.classList.add("box");
 
-            rect.addEventListener("click", () => select(obs, rect));
+            rect.addEventListener("click", () => select(obs, rect, li));
             boxes.appendChild(rect);
         }
-        li.addEventListener("click", () => select(obs, rect));
+        li.addEventListener("click", () => select(obs, rect, li));
     }
 }
 
@@ -125,7 +145,10 @@ function showDetails(obs) {
     details.replaceChildren();
 
     const heading = document.createElement("h2");
-    heading.textContent = "Observation";
+    const startUtc = new Date(/Z$|[+-]\d\d:\d\d$/.test(obs.start_time) ? obs.start_time : `${obs.start_time}Z`);
+    const day = startUtc.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+    const when = `${day}, ${startUtc.toISOString().slice(11, 16)}`;
+    heading.textContent = `${obs.instrument} · ${when}`;
     details.appendChild(heading);
 
     const link = document.createElement("a");
@@ -139,20 +162,20 @@ function showDetails(obs) {
 
     addRow(list, "Source", obs.source);
     addRow(list, "Instrument", obs.instrument);
-    addRow(list, "Observation Start", obs.start_time.replace("T", " ").replace("Z", " UTC"));
-    addRow(list, "Observation End", obs.end_time.replace("T", " ").replace("Z", " UTC"));
+    addRow(list, "Start", obs.start_time.replace("T", " ").replace("Z", " UTC"));
+    addRow(list, "End", obs.end_time.replace("T", " ").replace("Z", " UTC"));
 
     if (obs.pointing_x_arcsec != null && obs.pointing_y_arcsec != null) {
-        addRow(list, "Pointing Co-ords",
+        addRow(list, "Pointing",
             `${obs.pointing_x_arcsec.toFixed(1)}″, ${obs.pointing_y_arcsec.toFixed(1)}″`
         );
     }
     if (obs.fov_width_arcsec != null && obs.fov_height_arcsec != null) {
-        addRow(list, "FOV",
+        addRow(list, "Field of view",
             `${obs.fov_width_arcsec.toFixed(1)}″ by ${obs.fov_height_arcsec.toFixed(1)}″`
         );
     }
 
-    addRow(list, "Observable", obs.observable.join(", "));
-    addRow(list, "Data Link", link);
+    addRow(list, "Observables", obs.observable.join(", "));
+    addRow(list, "Data", link);
 }

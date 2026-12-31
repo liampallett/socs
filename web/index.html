@@ -3,41 +3,65 @@
 
 <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <link rel="stylesheet" href="styles.css">
 
     <title>SOCS</title>
 </head>
 
 <body>
+    <header class="site-header">
+        <h1>SOCS</h1>
+        <span>Solar Observatories Combined Search</span>
+        <a class="github" href="https://github.com/liampallett/socs" target="_blank" rel="noopener" aria-label="SOCS on GitHub">
+            <i class="fa-brands fa-github" aria-hidden="true"></i>
+        </a>
+    </header>
+
     <main>
-        <div id="inputs">
-            <label for="start-date">Start Date</label>
-            <input type="date" id="start-date">
+        <section class="column controls" id="inputs">
+            <div class="field-group">
+                <label class="group-label" for="start-date">Start (UTC)</label>
+                <div class="row">
+                    <input type="date" id="start-date">
+                    <input type="time" id="start-time" aria-label="Start time">
+                </div>
+            </div>
 
-            <label for="start-time">Start Time</label>
-            <input type="time" id="start-time">
+            <div class="field-group">
+                <label class="group-label" for="end-date">End (UTC)</label>
+                <div class="row">
+                    <input type="date" id="end-date">
+                    <input type="time" id="end-time" aria-label="End time">
+                </div>
+            </div>
 
-            <label for="end-date">End Date</label>
-            <input type="date" id="end-date">
-
-            <label for="end-time">End Time</label>
-            <input type="time" id="end-time">
-
-            <p><i>All times in UTC.</i></p>
-
-            <button onclick="search()">Search</button>
+            <button class="primary" onclick="search()">Search</button>
 
             <ul id="results"></ul>
+        </section>
+
+        <div class="column viewer">
+            <div class="sun-container">
+                <img id="sun" alt="Full-disk image of the Sun for the middle of the search range." width="512" height="512">
+                <svg class="boxes" id="boxes" width="512" height="512"></svg>
+            </div>
         </div>
 
-        <div class="sun-container">
-            <img id="sun" alt="An image of the Sun." width="512" height="512">
-            <svg class="boxes" id="boxes" width="512" height="512"></svg>
-        </div>
-
-        <aside id="details"></aside>
+        <aside class="column" id="details">
+            <p class="placeholder">Search for a date range, then click an observation to see its details.</p>
+        </aside>
     </main>
+
+    <footer class="site-footer">
+        <span>Built by <a href="https://liampallett.space" target="_blank" rel="noopener">Liam Pallett</a> with Dr Alex Pietrow (AIP Potsdam) and Dr Malcolm Druett (University of Sheffield)</span>
+        <span>Solar images: SDO/AIA 171 via <a href="https://helioviewer.org" target="_blank" rel="noopener">Helioviewer</a></span>
+    </footer>
 
     <script src="app.js"></script>
 </body>
