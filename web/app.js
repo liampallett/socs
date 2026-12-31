@@ -1,5 +1,6 @@
 const SCALE = 2.4;
 const SIZE = 1024;
+let selected = null;
 
 const startDate = document.getElementById("start-date");
 const startTime = document.getElementById("start-time");
@@ -93,6 +94,12 @@ async function search() {
             rect.style.cursor = "pointer";
 
             rect.addEventListener("click", () => showDetails(obs));
+            rect.addEventListener("click", () => {
+                if (selected) selected.setAttribute("stroke", "cyan");   // put the old one back
+                rect.setAttribute("stroke", "magenta");                    // light up this one
+                selected = rect;
+                showDetails(obs);
+            });
 
             boxes.appendChild(rect);
         }
