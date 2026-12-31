@@ -8,9 +8,11 @@ Interactive documentation is then at http://127.0.0.1:8001/docs.
 """
 
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import FastAPI, Query
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from base_model import ObservationType, Record
@@ -20,6 +22,7 @@ app = FastAPI(title="SOCS")
 DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 db_engine = init_db(f"sqlite:///{DB_PATH}")
 
+WEB_DIR = Path(__file__).resolve().parents[1] / "web"
 
 class ObservationOut(BaseModel):
     """One observation as returned by the API.
@@ -130,3 +133,6 @@ def list_observations(
     )
 
     return [_to_out(record) for record in records]
+
+
+app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
