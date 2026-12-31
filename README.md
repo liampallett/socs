@@ -42,7 +42,12 @@ Dates are ISO 8601 (`2026-12-15` or `2026-12-15T09:30`) and are treated as UTC. 
 uv run uvicorn api:app --app-dir src --reload --port 8001
 ```
 
-Then open http://127.0.0.1:8001. Pick a date range (all times UTC) and each IRIS observation appears as a box on a full-disk AIA 171 image from [Helioviewer](https://helioviewer.org), taken from the middle of the range. Click a box or a list entry for its details and a link to the data in its archive.
+Then open http://127.0.0.1:8001. Pick a date range (all times UTC) and each IRIS observation appears as a box on a full-disk AIA 171 image from [Helioviewer](https://helioviewer.org), taken at the start of the range.
+
+- **Select** an observation by clicking its box or list entry, or move through the list with the up and down arrow keys. The details panel shows its times, duration, pointing, field of view, observables and a link to the data in its archive.
+- The disk image **switches to the middle of the selected observation**, and the other boxes dim, because they were taken at other times and the Sun has rotated since.
+- **Zoom** with the "Zoom to observation" button or the Z key. The view glides in on the box and a sharper cut-out at AIA's native resolution fades in. While zoomed, the arrow keys glide from box to box.
+- **Escape** zooms out, then deselects. Clicking the disk away from any box also deselects.
 
 In Safari, choose dates from the calendar picker: typed dates aren't registered.
 
@@ -94,6 +99,8 @@ Built with Python, httpx, SQLAlchemy, FastAPI and pytest, plus vanilla JavaScrip
 
 **Plain JavaScript for the web page.** It is one page with a handful of interactions, so a framework would add a build step and a second toolchain for little gain. The page builds everything with DOM methods and `textContent`, never `innerHTML`, because the text it shows comes from outside archives.
 
+**Image requests wait for the selection to settle.** Every selection and zoom asks Helioviewer for a new image, so a request only goes out once the selection has stayed put for 300 ms. Holding an arrow key sends nothing until it is released, and images already loaded are reused instead of fetched again. The future timeline scrubber will use the same mechanism.
+
 **Raw headers stored alongside parsed fields.** Every record keeps the source's full metadata as JSON, so new fields can be pulled out later without harvesting again.
 
 ## Project structure
@@ -111,13 +118,13 @@ Built with Python, httpx, SQLAlchemy, FastAPI and pytest, plus vanilla JavaScrip
 │   └── scrapers/
 │       └── iris.py             # IRIS via the Heliophysics Coverage Registry
 ├── tests/
-    ├── fixtures/               # recorded HCR responses
-    ├── test_base_model.py
-    ├── test_iris.py
+│   ├── fixtures/               # recorded HCR responses
+│   ├── test_base_model.py
+│   ├── test_iris.py
 │   └── test_storage.py
 └── web/
     ├── index.html              # search form, disk view and details panel
-    ├── app.js                  # fetches results, draws boxes, fills the panel
+    ├── app.js                  # results, boxes, selection, zoom and the details panel
     └── styles.css
 ```
 
@@ -126,7 +133,10 @@ Run the tests with `uv run pytest`.
 ## Roadmap
 
 - Add the remaining sources: HARPS, NEID, KPF, CHROTEL, then CHASE and SST.
-- A timeline under the disk view, so full-disk and Sun-as-a-star observations (which have no box) can be browsed alongside pointed ones.
+- A timeline under the disk view, one lane per instrument with a scrubber, so full-disk and Sun-as-a-star observations (which have no box) can be browsed alongside pointed ones and coordinated observations show up as overlapping bars.
+- Finding coordinated observations: matching on overlapping time windows, plus overlapping fields of view when both are pointed.
+- Correcting the other boxes for solar rotation when the disk image is from a different time.
+- Caching Helioviewer images on the server, so the page is faster and doesn't depend on Helioviewer being up.
 - A readable per-instrument summary in the details panel, starting with IRIS line lists and slit-jaw channels decoded from the OBS ID.
 - Previews for each observation, generated where the archive doesn't provide them.
 - Scheduled harvesting (GitHub Actions) and a hosted index.
