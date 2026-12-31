@@ -1,0 +1,18 @@
+main {
+    display: grid;
+    grid-template-columns: 250px 512px 1fr;
+    gap: 1rem;
+    align-items: start;
+}
+
+.sun-container {
+    position: relative;
+    width: 512px;
+    height: 512px;
+}
+
+.boxes {
+    position: absolute;
+    top: 0;
+    left: 0;
+}

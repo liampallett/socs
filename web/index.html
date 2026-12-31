@@ -3,130 +3,43 @@
 
 <head>
     <meta charset="utf-8">
+
+    <link rel="stylesheet" href="styles.css">
+
     <title>SOCS</title>
 </head>
 
 <body>
-    <h1>Test</h1>
+    <main>
+        <div id="inputs">
+            <label for="start-date">Start Date</label>
+            <input type="date" id="start-date">
 
-    <div>
-        <label for="start-date">Start Date</label>
-        <input type="date" id="start-date">
+            <label for="start-time">Start Time</label>
+            <input type="time" id="start-time">
 
-        <label for="start-time">Start Time</label>
-        <input type="time" id="start-time">
+            <label for="end-date">End Date</label>
+            <input type="date" id="end-date">
 
-        <label for="end-date">End Date</label>
-        <input type="date" id="end-date">
+            <label for="end-time">End Time</label>
+            <input type="time" id="end-time">
 
-        <label for="end-time">End Time</label>
-        <input type="time" id="end-time">
+            <p><i>All times in UTC.</i></p>
 
-        <p><i>All times in UTC.</i></p>
+            <button onclick="search()">Search</button>
 
-        <button onclick="search()">Search</button>
-    </div>
+            <ul id="results"></ul>
+        </div>
 
-    <ul id="results"></ul>
+        <div class="sun-container">
+            <img id="sun" alt="An image of the Sun." width="512" height="512">
+            <svg class="boxes" id="boxes" width="512" height="512"></svg>
+        </div>
 
-    <div style="position: relative; width: 512px; height: 512px;">
-        <img id="sun" alt="An image of the Sun." width="512" height="512">
-        <svg id="boxes" viewBox="0 0 1024 1024" width="512" height="512" style="position: absolute; top: 0; left: 0;"></svg>
-    </div>
+        <aside id="details"></aside>
+    </main>
 
-    <script>
-        const startDate = document.getElementById("start-date");
-        const startTime = document.getElementById("start-time");
-
-        const endDate = document.getElementById("end-date");
-        const endTime = document.getElementById("end-time");
-
-        const results = document.getElementById("results");
-        const sunImg = document.getElementById("sun")
-        const boxes = document.getElementById("boxes")
-
-        const SCALE = 2.4;
-        const SIZE = 1024;
-
-        async function search() {
-            results.replaceChildren()
-            boxes.replaceChildren()
-
-            if (!startDate.value || !endDate.value) {
-                let li = document.createElement("li");
-                li.textContent = "Add a start and end date before searching.";
-                results.appendChild(li);
-
-                return;
-            }
-
-            const startIso = `${startDate.value}T${startTime.value || "00:00"}`;
-            const endIso = `${endDate.value}T${endTime.value || "00:00"}`;
-
-            const params = new URLSearchParams({
-                start: startIso,
-                end: endIso,
-            });
-            const response = await fetch(`/observations?${params}`);
-
-            if (!response.ok) {
-                let li = document.createElement("li");
-                li.textContent = `Failed to fetch results (${response.status}): ${await response.text()}`;
-                results.appendChild(li);
-
-                return;
-            }
-
-            const observations = await response.json();
-
-            if (observations.length === 0) {
-                let li = document.createElement("li");
-                li.textContent = "No observations found.";
-                results.appendChild(li);
-
-                return;
-            }
-
-            for (const obs of observations) {
-                let li = document.createElement("li");
-                li.textContent = `${obs.start_time}, ${obs.pointing_x_arcsec}, ${obs.pointing_y_arcsec}, ${obs.observable.join(", ")}`;
-                results.appendChild(li);
-
-                if (obs.pointing_x_arcsec != null && obs.fov_height_arcsec != null) {
-                    const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-
-                    const centreX = SIZE / 2 + (obs.pointing_x_arcsec / SCALE);
-                    const centreY = SIZE / 2 - (obs.pointing_y_arcsec / SCALE);
-                    const boxWidth = obs.fov_width_arcsec / SCALE;
-                    const boxHeight = obs.fov_height_arcsec / SCALE;
-                    const top = centreY - (boxHeight / 2);
-                    const left = centreX - (boxWidth / 2);
-
-                    rect.setAttribute("x", left);
-                    rect.setAttribute("y", top);
-                    rect.setAttribute("width", boxWidth);
-                    rect.setAttribute("height", boxHeight);
-                    rect.setAttribute("fill", "none");
-                    rect.setAttribute("stroke", "cyan");
-                    boxes.appendChild(rect);
-                }
-            }
-
-            const a = new Date(`${startIso}Z`);
-            const b = new Date(`${endIso}Z`);
-            const middle = new Date((a.getTime() + b.getTime()) / 2);
-
-            const sunParams = new URLSearchParams({
-                date: middle.toISOString(),
-                imageScale: SCALE,
-                layers: "[10,1,100]",
-                x0: 0, y0: 0,
-                width: SIZE, height: SIZE,
-                display: true,
-            });
-            sunImg.src = `https://api.helioviewer.org/v2/takeScreenshot/?${sunParams}`;
-        }
-    </script>
+    <script src="app.js"></script>
 </body>
 
 </html>
