@@ -2,6 +2,8 @@
 
 The **S**olar **O**bservatories **C**ombined **S**earch (SOCS) is a tool for finding solar observations across several observatories at once, with a web interface and a command-line search. Give it a date range and it tells you what was observed, by which instrument, where on the Sun, and in which spectral lines, with a link to the data.
 
+![The SOCS web view zoomed in on an IRIS observation at the west limb on 15 December 2026, with the selected field of view in magenta and the observation's details on the right](docs/images/socs-hero.webp)
+
 > **Status:** early development. IRIS is the only source so far; HARPS, NEID, KPF and CHROTEL are planned.
 
 ## Quick start
