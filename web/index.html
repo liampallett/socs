@@ -48,8 +48,12 @@
 
         <div class="column viewer">
             <div class="sun-container">
-                <img id="sun" alt="Full-disk image of the Sun for the middle of the search range." width="512" height="512">
-                <svg class="boxes" id="boxes" width="512" height="512"></svg>
+                <div class="stage" id="stage">
+                    <img id="sun" alt="Full-disk image of the Sun at the selected time." width="512" height="512">
+                    <img id="detail" alt="">
+                    <svg class="boxes" id="boxes" width="512" height="512"></svg>
+                </div>
+                <button class="reset-zoom" id="reset-zoom" onclick="resetZoom()">Reset zoom</button>
             </div>
         </div>
 
