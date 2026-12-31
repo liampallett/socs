@@ -114,4 +114,4 @@ Run the tests with `uv run pytest`.
 
 MIT. See [LICENSE.md](LICENSE.md).
 
-IRIS metadata comes from the [Heliophysics Coverage Registry](https://www.lmsal.com/hek/hcr) run by LMSAL. IRIS is a NASA Small Explorer mission developed and operated by LMSAL. Project developed with guidance from Dr Alex Pietrow (AIP Potsdam).
+IRIS metadata comes from the [Heliophysics Coverage Registry](https://www.lmsal.com/hek/hcr) run by LMSAL. IRIS is a NASA Small Explorer mission developed and operated by LMSAL. Project developed with guidance from Dr Alex Pietrow (AIP Potsdam) and Dr Malcolm Druett (The University of Sheffield).

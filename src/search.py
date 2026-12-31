@@ -55,9 +55,9 @@ if __name__ == "__main__":
 
     if not DB_PATH.exists():
         print(
-            "Database does not yet exist. Run python src/runner.py first to populate the local cache."
+            "Database does not yet exist. Run uv run python src/runner.py first to populate the local cache."
         )
-        sys.exit(0)
+        sys.exit(1)
 
     engine = init_db(f"sqlite:///{DB_PATH}")
     records = search(
