@@ -2,6 +2,7 @@ const SCALE = 2.4;
 const SIZE = 1024;
 let selectedRect = null;
 let selectedRow = null;
+const rows = new Map();    // <li> -> { obs, rect }, so the keyboard can select a row
 
 const startDate = document.getElementById("start-date");
 const startTime = document.getElementById("start-time");
@@ -44,6 +45,7 @@ async function search() {
     details.replaceChildren(placeholder);
     selectedRect = null;
     selectedRow = null;
+    rows.clear();
 
     if (!startDate.value || !endDate.value) {
         let li = document.createElement("li");
@@ -129,6 +131,7 @@ async function search() {
             rect.addEventListener("click", () => select(obs, rect, li));
             boxes.appendChild(rect);
         }
+        rows.set(li, { obs, rect });
         li.addEventListener("click", () => select(obs, rect, li));
     }
 }
@@ -179,3 +182,25 @@ function showDetails(obs) {
     addRow(list, "Observables", obs.observable.join(", "));
     addRow(list, "Data", link);
 }
+
+// Up and down arrows move the selection through the results list.
+document.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    if (event.target.tagName === "INPUT") return;    // let the arrows change dates and times
+
+    let next;
+    if (!selectedRow) {
+        next = results.querySelector("li.obs");
+    } else if (event.key === "ArrowDown") {
+        next = selectedRow.nextElementSibling;
+    } else {
+        next = selectedRow.previousElementSibling;
+    }
+
+    const row = rows.get(next);    // undefined at either end of the list
+    if (!row) return;
+
+    event.preventDefault();
+    select(row.obs, row.rect, next);
+    next.scrollIntoView({ block: "nearest" });
+});
