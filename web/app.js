@@ -8,10 +8,13 @@ const endDate = document.getElementById("end-date");
 const endTime = document.getElementById("end-time");
 
 const results = document.getElementById("results");
+
 const sunImg = document.getElementById("sun");
 const boxes = document.getElementById("boxes");
 boxes.setAttribute("viewBox", `0 0 ${SIZE} ${SIZE}`);
+
 const details = document.getElementById("details");
+const list = document.getElementById("list");
 
 async function search() {
     results.replaceChildren();
@@ -97,10 +100,18 @@ async function search() {
 }
 
 function showDetails(obs) {
+     function addRow(list, label, value) {
+        const dt = document.createElement("dt");
+        dt.textContent = label;
+        const dd = document.createElement("dd");
+        dd.append(value);
+        list.append(dt, dd);
+    }
+
     details.replaceChildren();
 
     const heading = document.createElement("h2");
-    heading.textContent = obs.instrument;
+    heading.textContent = "Observation";
     details.appendChild(heading);
 
     const link = document.createElement("a");
@@ -108,5 +119,26 @@ function showDetails(obs) {
     link.textContent = "Open in archive";
     link.target = "_blank";
     link.rel = "noopener";
-    details.appendChild(link);
+
+    const list = document.createElement("dl");
+    details.appendChild(list);
+
+    addRow(list, "Source", obs.source);
+    addRow(list, "Instrument", obs.instrument);
+    addRow(list, "Observation Start", obs.start_time.replace("T", " ").replace("Z", " UTC"));
+    addRow(list, "Observation End", obs.end_time.replace("T", " ").replace("Z", " UTC"));
+
+    if (obs.pointing_x_arcsec != null && obs.pointing_y_arcsec != null) {
+        addRow(list, "Pointing Co-ords",
+            `${obs.pointing_x_arcsec.toFixed(1)}″, ${obs.pointing_y_arcsec.toFixed(1)}″`
+        );
+    }
+    if (obs.fov_width_arcsec != null && obs.fov_height_arcsec != null) {
+        addRow(list, "FOV",
+            `${obs.fov_width_arcsec.toFixed(1)}″ by ${obs.fov_height_arcsec.toFixed(1)}″`
+        );
+    }
+
+    addRow(list, "Observable", obs.observable.join(", "));
+    addRow(list, "Data Link", link);
 }
