@@ -29,6 +29,10 @@
 
     <ul id="results"></ul>
 
+    <div>
+        <img id="sun" alt="An image of the Sun." width="512" height="512">
+    </div>
+
     <script>
         const startDate = document.getElementById("start-date");
         const startTime = document.getElementById("start-time");
@@ -37,6 +41,7 @@
         const endTime = document.getElementById("end-time");
 
         const results = document.getElementById("results");
+        const sunImg = document.getElementById("sun")
 
         async function search() {
             results.replaceChildren()
@@ -49,9 +54,12 @@
                 return;
             }
 
+            const startIso = `${startDate.value}T${startTime.value || "00:00"}`;
+            const endIso = `${endDate.value}T${endTime.value || "00:00"}`;
+
             const params = new URLSearchParams({
-                start: `${startDate.value}T${startTime.value || "00:00"}`,
-                end: `${endDate.value}T${endTime.value || "00:00"}`,
+                start: startIso,
+                end: endIso,
             });
             const response = await fetch(`/observations?${params}`);
 
@@ -78,6 +86,20 @@
                 li.textContent = `${obs.start_time}, ${obs.pointing_x_arcsec}, ${obs.pointing_y_arcsec}, ${obs.observable.join(", ")}`;
                 results.appendChild(li);
             }
+
+            const a = new Date(`${startIso}Z`);
+            const b = new Date(`${endIso}Z`);
+            const middle = new Date((a.getTime() + b.getTime()) / 2);
+
+            const sunParams = new URLSearchParams({
+                date: middle.toISOString(),
+                imageScale: 2.4,
+                layers: "[10,1,100]",
+                x0: 0, y0: 0,
+                width: 1024, height: 1024,
+                display: true,
+            });
+            sunImg.src = `https://api.helioviewer.org/v2/takeScreenshot/?${sunParams}`;
         }
     </script>
 </body>
