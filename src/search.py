@@ -1,3 +1,13 @@
+"""Command-line search over the local observation index.
+
+Prints one row per observation between two UTC times. Run from the project
+root with, for example:
+
+    uv run python src/search.py 2026-12-15 2026-12-16 --source iris
+
+Calibration observations are hidden unless ``--include-calibration`` is given.
+"""
+
 import argparse
 import sys
 from datetime import UTC, datetime
@@ -16,11 +26,28 @@ COLUMNS = [
 
 
 def _format_row(cells: list[str]) -> str:
+    """Pad each cell to its column width and join them into one line.
+
+    Args:
+        cells: One string per entry in ``COLUMNS``, in the same order.
+
+    Returns:
+        The row as a single fixed-width string.
+    """
     widths = [width for _, width in COLUMNS]
     return "".join(f"{cell:<{w}}" for cell, w in zip(cells, widths))
 
 
 def _short(observable: list[str], n: int = 2) -> str:
+    """Shorten an observable list to its first few entries plus a count.
+
+    Args:
+        observable: Spectral lines, wavelengths or channels observed.
+        n: How many entries to show in full.
+
+    Returns:
+        E.g. ``"C II 1336, Si IV 1403 +5"``, or the whole list if it is short.
+    """
     result = ", ".join(observable[:n])
     if len(observable) > n:
         result += f" +{len(observable) - n}"
@@ -28,6 +55,14 @@ def _short(observable: list[str], n: int = 2) -> str:
 
 
 def _record_to_cells(record: Record) -> list[str]:
+    """Turn a record into the cell strings for one printed row.
+
+    Args:
+        record: The observation to display.
+
+    Returns:
+        One string per entry in ``COLUMNS``, in the same order.
+    """
     return [
         f"{record.start_time:%Y-%m-%d %H:%M:%S}",
         f"{record.end_time:%Y-%m-%d %H:%M:%S}",

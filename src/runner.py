@@ -1,3 +1,13 @@
+"""Harvest recent observations from every source into the local index.
+
+Each scraper runs independently, so one failing source does not stop the
+others. Run from the project root with:
+
+    uv run python src/runner.py --days 7
+
+Exits with status 1 if any source failed, so a scheduler can flag it.
+"""
+
 import argparse
 import logging
 import sys
@@ -15,6 +25,17 @@ log = logging.getLogger(__name__)
 
 
 def run(engine: Engine, since: datetime) -> dict[str, int]:
+    """Run every scraper and write its records to the database.
+
+    A scraper that raises is logged and skipped; the rest still run.
+
+    Args:
+        engine: Engine connected to the local index, from ``init_db``.
+        since: Harvest observations that started at or after this time (UTC).
+
+    Returns:
+        Records written per source name, for the sources that succeeded only.
+    """
     results_dict = {}
 
     for scraper in SCRAPERS:
