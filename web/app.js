@@ -15,11 +15,22 @@ const boxes = document.getElementById("boxes");
 boxes.setAttribute("viewBox", `0 0 ${SIZE} ${SIZE}`);
 
 const details = document.getElementById("details");
-const list = document.getElementById("list");
+
+function select(obs, rect) {
+    if (selected) selected.setAttribute("stroke", "cyan");
+    if (rect) {
+        rect.setAttribute("stroke", "magenta");
+        boxes.appendChild(rect);
+    }
+    selected = rect;
+    showDetails(obs);
+}
 
 async function search() {
     results.replaceChildren();
     boxes.replaceChildren();
+    details.replaceChildren();
+    selected = null;
 
     if (!startDate.value || !endDate.value) {
         let li = document.createElement("li");
@@ -70,12 +81,14 @@ async function search() {
     }
 
     for (const obs of observations) {
+        let rect = null;
+
         let li = document.createElement("li");
-        li.textContent = `${obs.start_time}, ${obs.pointing_x_arcsec}, ${obs.pointing_y_arcsec}, ${obs.observable.join(", ")}`;
+        li.textContent = `${obs.start_time.slice(5, 16).replace("T", " ")} - ${obs.end_time.slice(5, 16).replace("T", " ")}`;
         results.appendChild(li);
 
         if (obs.pointing_x_arcsec != null && obs.fov_height_arcsec != null && obs.fov_width_arcsec != null) {
-            const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+            rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
 
             const centreX = SIZE / 2 + (obs.pointing_x_arcsec / SCALE);
             const centreY = SIZE / 2 - (obs.pointing_y_arcsec / SCALE);
@@ -93,16 +106,10 @@ async function search() {
             rect.setAttribute("pointer-events", "all");
             rect.style.cursor = "pointer";
 
-            rect.addEventListener("click", () => showDetails(obs));
-            rect.addEventListener("click", () => {
-                if (selected) selected.setAttribute("stroke", "cyan");   // put the old one back
-                rect.setAttribute("stroke", "magenta");                    // light up this one
-                selected = rect;
-                showDetails(obs);
-            });
-
+            rect.addEventListener("click", () => select(obs, rect));
             boxes.appendChild(rect);
         }
+        li.addEventListener("click", () => select(obs, rect));
     }
 }
 

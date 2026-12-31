@@ -1,8 +1,8 @@
 # SOCS
 
-The **S**olar **O**bservatories **C**ombined **S**earch (SOCS) is a command-line tool for finding solar observations across several observatories at once. Give it a date range and it tells you what was observed, by which instrument, where on the Sun, and in which spectral lines, with a link to the data.
+The **S**olar **O**bservatories **C**ombined **S**earch (SOCS) is a tool for finding solar observations across several observatories at once, with a web interface and a command-line search. Give it a date range and it tells you what was observed, by which instrument, where on the Sun, and in which spectral lines, with a link to the data.
 
-> **Status:** early development. IRIS is the only source so far; HARPS, NEID, KPF and CHROTEL are planned. Web interface to come soon.
+> **Status:** early development. IRIS is the only source so far; HARPS, NEID, KPF and CHROTEL are planned.
 
 ## Quick start
 
@@ -36,6 +36,18 @@ Search options:
 
 Dates are ISO 8601 (`2026-12-15` or `2026-12-15T09:30`) and are treated as UTC. An observation matches if it overlaps the range at all.
 
+### Web interface
+
+```bash
+uv run uvicorn api:app --app-dir src --reload --port 8001
+```
+
+Then open http://127.0.0.1:8001. Pick a date range (all times UTC) and each IRIS observation appears as a box on a full-disk AIA 171 image from [Helioviewer](https://helioviewer.org), taken from the middle of the range. Click a box or a list entry for its details and a link to the data in its archive.
+
+In Safari, choose dates from the calendar picker: typed dates aren't registered.
+
+The same server exposes the JSON API behind the page, `GET /observations?start=…&end=…`, with interactive documentation at http://127.0.0.1:8001/docs.
+
 ## Data sources
 
 | Source | Instrument | Type | Status |
@@ -52,17 +64,19 @@ Each observation is stored with its instrument, start and end time, observation 
 
 ```
 scrapers/  ──►  Record  ──►  SQLite index  ──►  search CLI
-(one per        (shared       (upsert, so       (date range,
- source)         model)        re-runs are       source and
-                               safe)             calibration filters)
+(one per        (shared       (upsert, so    └─►  FastAPI  ──►  web page
+ source)         model)        re-runs are         (JSON)       (disk view)
+                               safe)
 ```
 
 - **Scrapers** (`src/scrapers/`) each know how to talk to one archive and turn its metadata into `Record`s. They all share the `Scraper` interface in `base_model.py`.
 - **The model** (`base_model.py`) is a set of frozen dataclasses that validate themselves: times must be timezone-aware UTC, end can't precede start, pointed observations need coordinates and full-disk ones mustn't have them.
 - **Storage** (`storage.py`) upserts records into SQLite using SQLAlchemy Core and runs the overlap search.
 - **The runner** (`runner.py`) harvests every scraper into the index and exits non-zero if any source failed, so it can run on a schedule.
+- **The API** (`api.py`) serves search results as JSON with FastAPI, and serves the web page from `web/`.
+- **The web page** (`web/`) is plain HTML, CSS and JavaScript with no build step. It fetches results from the API, loads a matching full-disk image from Helioviewer, and draws each pointed observation's field of view on it.
 
-Built with Python, httpx, SQLAlchemy and pytest.
+Built with Python, httpx, SQLAlchemy, FastAPI and pytest, plus vanilla JavaScript for the page.
 
 ## Engineering decisions
 
@@ -78,6 +92,8 @@ Built with Python, httpx, SQLAlchemy and pytest.
 
 **Calibration as a flag, not a type.** Whether an observation is calibration and what kind of observation it is are separate questions, so they're separate fields. Calibration runs are kept but hidden from search by default.
 
+**Plain JavaScript for the web page.** It is one page with a handful of interactions, so a framework would add a build step and a second toolchain for little gain. The page builds everything with DOM methods and `textContent`, never `innerHTML`, because the text it shows comes from outside archives.
+
 **Raw headers stored alongside parsed fields.** Every record keeps the source's full metadata as JSON, so new fields can be pulled out later without harvesting again.
 
 ## Project structure
@@ -87,17 +103,22 @@ Built with Python, httpx, SQLAlchemy and pytest.
 ├── scripts/
 │   └── save_iris_sample.py     # save live HCR responses as test fixtures
 ├── src/
+│   ├── api.py                  # FastAPI app: JSON search endpoint, serves web/
 │   ├── base_model.py           # Record, FOV, PointingCoords, Scraper interface
 │   ├── runner.py               # harvest all sources into the index
 │   ├── search.py               # search CLI
 │   ├── storage.py              # schema, upsert and search
 │   └── scrapers/
 │       └── iris.py             # IRIS via the Heliophysics Coverage Registry
-└── tests/
+├── tests/
     ├── fixtures/               # recorded HCR responses
     ├── test_base_model.py
     ├── test_iris.py
-    └── test_storage.py
+│   └── test_storage.py
+└── web/
+    ├── index.html              # search form, disk view and details panel
+    ├── app.js                  # fetches results, draws boxes, fills the panel
+    └── styles.css
 ```
 
 Run the tests with `uv run pytest`.
@@ -105,7 +126,8 @@ Run the tests with `uv run pytest`.
 ## Roadmap
 
 - Add the remaining sources: HARPS, NEID, KPF, CHROTEL, then CHASE and SST.
-- A web interface with date-range search and a solar-disk view showing each observation's field of view.
+- A timeline under the disk view, so full-disk and Sun-as-a-star observations (which have no box) can be browsed alongside pointed ones.
+- A readable per-instrument summary in the details panel, starting with IRIS line lists and slit-jaw channels decoded from the OBS ID.
 - Previews for each observation, generated where the archive doesn't provide them.
 - Scheduled harvesting (GitHub Actions) and a hosted index.
 - Secondary search fields such as seeing and signal-to-noise.
